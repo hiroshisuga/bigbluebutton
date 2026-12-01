@@ -6,25 +6,24 @@ BBB 4.0向けのポップアップ・発表者ノート、レーザーポイン�
 
 投稿先は `hiroshisuga/bigbluebutton`、ベースは `v4.0.x-release`。利用者のローカルカスタマイズをまとめたPRであり、サーバーへのデプロイは行っていない。
 
-- ベース: `8e6d3b91ef18f80b38470817a05442176f1251d5`
+- ベース（2026-12-01、v4.0.5追従後）: `8db93df9771f1e3db4d39e67bcc37a0b98cbf925`
 - 作業ブランチ: `integrate-v4-local-prs-20261004`
 - カスタムtldrawは利用者が別途用意し、反映済みとして扱う。本統合ではtldrawやその依存バージョンを変更しない。
 - #300（複数カメラ利用時のプレビュー維持）は利用者の指示により除外。v4.0への移植は別スレッド・別PRで行う。
 
 ## 統合元
 
-| PR | 内容 | 固定した先端コミット |
+| PR | 内容 | 取り込み元コミット |
 |---|---|---|
-| [#299](https://github.com/hiroshisuga/bigbluebutton/pull/299) | ポップアップ、次スライド表示、発表者ノート | `9b074ed0707b0bcd229013a02bbc64068a952adc` |
-| [#304](https://github.com/hiroshisuga/bigbluebutton/pull/304) | レーザーポインター | `eac58f227c75dad6495a640591837f6b94b928ff` |
-| [#303](https://github.com/hiroshisuga/bigbluebutton/pull/303) | v4.0のPPTXアニメーション展開UI・変換 | `e5841166e2e3481c4b747f87cb36101bdd51a326` |
+| [#299](https://github.com/hiroshisuga/bigbluebutton/pull/299) | ポップアップ、次スライド表示、発表者ノート | `036cea338bf67f56e5bb7adaea5d746425569376` |
+| [#304](https://github.com/hiroshisuga/bigbluebutton/pull/304) | レーザーポインター | `ed243083636d683f394a4beec0d1e9d72d91ccbd` |
+| [#303](https://github.com/hiroshisuga/bigbluebutton/pull/303) | v4.0のPPTXアニメーション展開UI・変換 | `28bcb6821d549e0f6a31056259ef92af8308458e` |
+| [#318](https://github.com/hiroshisuga/bigbluebutton/pull/318) | v4.0のPPTX文字・箇条書き・自動サイズ補正 | `48a5ecd33a01e9cc0fb5a5b32025662e1ba9b116` |
 | [#250](https://github.com/hiroshisuga/bigbluebutton/pull/250) | ホワイトボードの日本語・欧文フォント | `2800e401b78db3d59fd0c34897041c00bc1cc58a` |
 | [#308](https://github.com/hiroshisuga/bigbluebutton/pull/308) | 外部動画の録画JSON拡張 | `915101088a627b927521c1473d2da8b0db34a1e3` |
-| [#267](https://github.com/hiroshisuga/bigbluebutton/pull/267) | PPTXテキスト補正 | `cb550d5debca059c6ba4799cce14f79c23bed2c7` |
-| [upstream #25671](https://github.com/bigbluebutton/bigbluebutton/pull/25671) | タッチ操作判定とピンチズーム範囲制限 | `94f4170a2b81a3ff5989341713d691635108431c` |
-| [#269](https://github.com/hiroshisuga/bigbluebutton/pull/269) | #303と#267を組み合わせる変換スクリプトの参照元 | `1206f8e1fdfccfd50d469f315d6bfb0dd1d13ed0` |
+| [upstream #25671](https://github.com/bigbluebutton/bigbluebutton/pull/25671) | タッチ操作判定とピンチズーム範囲制限の移植元 | `94f4170a2b81a3ff5989341713d691635108431c` |
 
-v3.0のブランチ全体は取り込まず、各PR固有の差分をv4.0へ適用した。
+PPTXアニメーション展開は#303、テキスト補正は#318をv4.0用の統合元とする。#261・#267・#269はv3.0用の移植元履歴として扱う。フォントと外部動画録画は表のコミットの固有差分を移植した。
 
 ## 競合の解消方針と統合内容
 
@@ -42,17 +41,13 @@ v3.0のブランチ全体は取り込まず、各PR固有の差分をv4.0へ適�
 
 ### PPTX変換
 
-利用者指定の#269を採用した。以下の5ファイルは#269の先端とバイト単位で一致する。
-
-- `bbb-libreoffice/assets/convert-local.sh`
-- `bbb-libreoffice/assets/expand_pptx_animations.py`
-- `bbb-libreoffice/assets/convert_pptx_with_bullet_and_autofit_fixes.py`
-- `bbb-libreoffice/assets/run-pptx-fixes-in-container.sh`
-- `bbb-libreoffice/assets/zzz-bbb-docker-libreoffice-pptx`
+アニメーション展開は#303、テキスト補正は#318を使用する。両者をつなぐ変換フックはこの統合PRで管理する。
 
 処理順序は、元PPTX → 選択時のみアニメーション展開 → テキスト補正 → 同じLibreOffice文書からPDF出力。展開しないPPTXもテキスト補正の対象となる。元PPTXは保持する。
 
-#303と#269の展開スクリプトは同一。#267と#269の補正スクリプトの相違は空行2か所のみだった。
+補正用Pythonスクリプト、コンテナー内runner、PPTX用sudoersは#318と一致する。展開スクリプトは#303と一致し、展開の上限超過を示す終了コードと専用エラー通知も保持する。
+
+PPTXの補正・PDF変換コンテナーは2 GiB、それ以外の通常変換は1 GiBとする。PPTX用sudoersも2 GiBの起動引数に合わせる。
 
 インストール・パッケージ生成処理には展開と補正の両方のファイルを含める。v4.0のNoble向け`python3-lxml`依存関係は#303から保持した。
 

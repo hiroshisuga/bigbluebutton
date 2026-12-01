@@ -82,7 +82,7 @@ sudo visudo -cf /etc/sudoers.d/zzz-bbb-docker-libreoffice-pptx
 
 `install-local.sh`は変換用ディレクトリがすでに存在するとファイル配置をスキップする。既存サーバーで再実行するだけでは更新されない点に注意する。
 
-コンテナー内のrunnerは`/opt/libreoffice25.8/program/python`を参照する。現在のリポジトリのDockerfileは`bigbluebutton/bbb-libreoffice:25.8.4.2-20260129-151200`を使用している。実サーバーの`bbb-soffice`イメージと対応を確認する。
+コンテナー内のrunnerは`readlink -f /usr/bin/soffice`で実際のLibreOffice配置先を解決し、その隣のUNO対応Pythonを使う。v4.0.5のDockerfileは`bigbluebutton/bbb-libreoffice:26.8.3.1-20261120-120000`を使用する。手動反映時も対応する`bbb-soffice`イメージを使用する。
 
 展開済みPPTXは元ファイルと同じディレクトリに`*.expanded.pptx`として保存する。変換実行ユーザーがそのディレクトリに書き込めることを確認する。sudoersはDocker起動用であり、PPTX保存先のファイルシステム権限を変更するものではない。
 
