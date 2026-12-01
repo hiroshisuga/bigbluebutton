@@ -5,6 +5,7 @@ pipeName="bbb_uno_$$"
 profileDir="/tmp/lo-profile-$$"
 logFile="/tmp/soffice-$$.log"
 sofficePid=""
+libreofficeProgramDir="$(dirname "$(readlink -f /usr/bin/soffice)")"
 
 cleanup() {
   if [ -n "${sofficePid}" ]; then
@@ -37,7 +38,7 @@ sofficePid=$!
 # --skip-bullet-normalization
 # --skip-asian-western-spacing-fix
 # --skip-autofit-relayout
-if ! /opt/libreoffice25.8/program/python \
+if ! "${libreofficeProgramDir}/python" \
     /data/convert_pptx_with_bullet_and_autofit_fixes.py \
     "${pipeName}" \
     /data/file.pptx \

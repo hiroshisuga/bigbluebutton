@@ -53,9 +53,11 @@ public class OfficeToPdfConversionSuccessFilter {
   }
 
   public void sendOfficeToPdfConversionFailed(UploadedPresentation pres) {
-    String messageKey = ConversionMessageConstants.PPTX_RESOURCE_LIMIT_EXCEEDED_KEY.equals(pres.getConversionStatus())
-            ? ConversionMessageConstants.PPTX_RESOURCE_LIMIT_EXCEEDED_KEY
-            : ConversionMessageConstants.OFFICE_DOC_CONVERSION_FAILED_KEY;
+    // Preserve specific rejections from the Office pre-check and the PPTX expander.
+    String status = pres.getConversionStatus();
+    String messageKey = ConversionMessageConstants.OFFICE_DOC_CONVERSION_INVALID_KEY.equals(status)
+            || ConversionMessageConstants.PPTX_RESOURCE_LIMIT_EXCEEDED_KEY.equals(status)
+            ? status : ConversionMessageConstants.OFFICE_DOC_CONVERSION_FAILED_KEY;
     OfficeToPdfConversionFailed error = new OfficeToPdfConversionFailed(pres.getPodId(),
             pres.getMeetingId(),
             pres.getName(),

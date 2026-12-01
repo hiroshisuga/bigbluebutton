@@ -48,7 +48,7 @@ The conversion has three independent fixes.
 
 Run this script with LibreOffice's bundled Python, for example:
 
-    /opt/libreoffice25.8/program/python \
+    /opt/libreoffice26.8/program/python \
         convert_pptx_with_bullet_and_autofit_fixes.py \
         PIPE_NAME input.pptx output.pdf --verbose
 
@@ -164,6 +164,7 @@ def paragraph_text(paragraph: ET.Element, limit: int = 70) -> str:
     if len(text) > limit:
         return text[: limit - 1] + "…"
     return text
+
 
 def trim_trailing_spaces_from_paragraph(
     paragraph: ET.Element,
@@ -552,7 +553,7 @@ def require_uno() -> None:
         raise ConversionError(
             "The UNO module is unavailable. Run this script with "
             "LibreOffice's bundled Python, for example "
-            "/opt/libreoffice25.8/program/python."
+            "/opt/libreoffice26.8/program/python."
         )
 
 
@@ -1169,6 +1170,7 @@ def print_bullet_summary(stats: BulletNormalizationStats) -> None:
         f"{stats.unresolved_bullet_paragraphs} unresolved local "
         "bullet paragraph(s) left unchanged."
     )
+
 
 def print_trailing_space_summary(
     stats: BulletNormalizationStats,

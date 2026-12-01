@@ -77,6 +77,14 @@ const intlMessages = defineMessages({
     id: 'app.presentationUploder.browseFilesLabel',
     description: 'message use on the file browser',
   },
+  dropzoneImagesLabel: {
+    id: 'app.presentationUploder.dropzoneImagesLabel',
+    description: 'message warning where drop images for upload',
+  },
+  browseImagesLabel: {
+    id: 'app.presentationUploder.browseImagesLabel',
+    description: 'message use on the image browser',
+  },
   rejectedError: {
     id: 'app.presentationUploder.rejectedError',
     description: 'some files rejected, please check the file mime types',
@@ -108,6 +116,10 @@ const intlMessages = defineMessages({
   SCAN_FAILED: {
     id: 'app.presentationUploder.upload.scanFailed',
     description: 'error that the file could not be uploaded because scanning failed',
+  },
+  uploadFailed: {
+    id: 'app.presentationUploder.upload.failed',
+    description: 'error when the upload request failed after it was authorized',
   },
   genericError: {
     id: 'app.presentationUploder.genericError',
@@ -709,7 +721,7 @@ class PresentationUploader extends Component {
     }
 
     return (
-      <Styled.PresentationsContainer>
+      <Styled.PresentationsContainer className="bbb-presentation-uploader__list">
         {unique(presentationsSorted, (p) => p.presentationId)
           .map((item) => this.renderPresentationItem(item))}
       </Styled.PresentationsContainer>
@@ -764,8 +776,13 @@ class PresentationUploader extends Component {
     if (isProcessing || !firstPageThumbnailUrl) return null;
 
     return (
-      <Styled.PresentationItemContainer data-test="presentationItem" key={item.presentationId}>
+      <Styled.PresentationItemContainer
+        className={`bbb-presentation-uploader__item${isVisuallySelected ? ' bbb-presentation-uploader__item--selected' : ''}`}
+        data-test="presentationItem"
+        key={item.presentationId}
+      >
         <Styled.PresentationThumbnail
+          className="bbb-presentation-uploader__thumbnail"
           data-test="presentationThumbnail"
           selected={isVisuallySelected}
           onClick={() => {
@@ -776,7 +793,7 @@ class PresentationUploader extends Component {
           <img src={Auth.authenticateURL(firstPageThumbnailUrl)} alt={item.name} />
         </Styled.PresentationThumbnail>
         <Styled.PresentationItemBottomContainer>
-          <Styled.PresentationItemName data-test="presentationName">
+          <Styled.PresentationItemName className="bbb-presentation-uploader__name" data-test="presentationName">
             {item.name}
           </Styled.PresentationItemName>
           <PresentationDownloadDropdown
@@ -800,6 +817,7 @@ class PresentationUploader extends Component {
           />
           {removable ? (
             <Styled.RemoveButton
+              className="bbb-presentation-uploader__remove"
               label={intl.formatMessage(intlMessages.removePresentation)}
               data-test="removePresentation"
               aria-label={`${intl.formatMessage(intlMessages.removePresentation)} ${item.name}`}
@@ -826,6 +844,7 @@ class PresentationUploader extends Component {
       // prop is being remove to prevent the error styles from being applied to valid file types.
       // Error handling is being done in the onDrop prop.
       <Styled.UploaderDropzone
+        className="bbb-presentation-uploader__dropzone"
         multiple
         activeClassName="dropzoneActive"
         accept={fileValidMimeTypes.map((fileValid) => fileValid.extension)}
@@ -899,6 +918,7 @@ class PresentationUploader extends Component {
 
     return (
       <Styled.UploaderDropzone
+        className="bbb-presentation-uploader__dropzone"
         multiple
         activeClassName="dropzoneActive"
         accept="image/*"
@@ -908,10 +928,10 @@ class PresentationUploader extends Component {
       >
         <Styled.UploadIcon />
         <Styled.DropzoneMessage>
-          {intl.formatMessage(intlMessages.dropzoneLabel)}
+          {intl.formatMessage(intlMessages.dropzoneImagesLabel)}
           &nbsp;
           <Styled.DropzoneLink>
-            {intl.formatMessage(intlMessages.browseFilesLabel)}
+            {intl.formatMessage(intlMessages.browseImagesLabel)}
           </Styled.DropzoneLink>
         </Styled.DropzoneMessage>
       </Styled.UploaderDropzone>
@@ -933,59 +953,61 @@ class PresentationUploader extends Component {
     } = this.state;
 
     return (
-      <div id="upload-modal">
-        {isMobile ? this.renderPicDropzone() : null}
-        {this.renderDropzone()}
-        {fileUploadConstraintsHint ? this.renderExtraHint() : null}
-        {pendingPptxFiles.length > 0 && (
-          <Styled.AnimationOptions data-test="pptxAnimationOptions">
-            <Styled.AnimationOptionsLabel>
-              {intl.formatMessage(intlMessages.expandAnimations)}
-            </Styled.AnimationOptionsLabel>
-            <Styled.AnimationFiles>
-              {pendingPptxFiles.map((file, index) => (
-                <li key={`${file.name}-${index}`}>{file.name}</li>
-              ))}
-            </Styled.AnimationFiles>
-            <Styled.AnimationOption>
-              <input
-                type="radio"
-                name="expandPptxAnimations"
-                checked={expandAnimations}
-                onChange={() => this.setState({ expandAnimations: true })}
-                data-test="expandPptxAnimationsYes"
-              />
-              {intl.formatMessage(intlMessages.expandAnimationsYes)}
-            </Styled.AnimationOption>
-            <Styled.AnimationOption>
-              <input
-                type="radio"
-                name="expandPptxAnimations"
-                checked={!expandAnimations}
-                onChange={() => this.setState({ expandAnimations: false })}
-                data-test="expandPptxAnimationsNo"
-              />
-              {intl.formatMessage(intlMessages.expandAnimationsNo)}
-            </Styled.AnimationOption>
-            <Styled.AnimationActions>
-              <BBButton
-                variant="secondary"
-                label={intl.formatMessage(intlMessages.cancelPptx)}
-                onClick={this.handlePptxCancel}
-                dataTest="cancelPptxUpload"
-              />
-              <BBButton
-                variant="primary"
-                label={intl.formatMessage(intlMessages.uploadPptx)}
-                onClick={this.handlePptxUpload}
-                dataTest="confirmPptxUpload"
-              />
-            </Styled.AnimationActions>
-          </Styled.AnimationOptions>
-        )}
-        {this.renderExternalUpload()}
-        {this.renderPresentationList()}
-        <ModalStyled.FooterContainer>
+      <Styled.UploadModal id="upload-modal" className="bbb-presentation-uploader">
+        <Styled.UploadScrollArea>
+          {isMobile ? this.renderPicDropzone() : null}
+          {this.renderDropzone()}
+          {pendingPptxFiles.length > 0 && (
+            <Styled.AnimationOptions data-test="pptxAnimationOptions">
+              <Styled.AnimationOptionsLabel>
+                {intl.formatMessage(intlMessages.expandAnimations)}
+              </Styled.AnimationOptionsLabel>
+              <Styled.AnimationFiles>
+                {pendingPptxFiles.map((file, index) => (
+                  <li key={`${file.name}-${index}`}>{file.name}</li>
+                ))}
+              </Styled.AnimationFiles>
+              <Styled.AnimationOption>
+                <input
+                  type="radio"
+                  name="expandPptxAnimations"
+                  checked={expandAnimations}
+                  onChange={() => this.setState({ expandAnimations: true })}
+                  data-test="expandPptxAnimationsYes"
+                />
+                {intl.formatMessage(intlMessages.expandAnimationsYes)}
+              </Styled.AnimationOption>
+              <Styled.AnimationOption>
+                <input
+                  type="radio"
+                  name="expandPptxAnimations"
+                  checked={!expandAnimations}
+                  onChange={() => this.setState({ expandAnimations: false })}
+                  data-test="expandPptxAnimationsNo"
+                />
+                {intl.formatMessage(intlMessages.expandAnimationsNo)}
+              </Styled.AnimationOption>
+              <Styled.AnimationActions>
+                <BBButton
+                  variant="secondary"
+                  label={intl.formatMessage(intlMessages.cancelPptx)}
+                  onClick={this.handlePptxCancel}
+                  dataTest="cancelPptxUpload"
+                />
+                <BBButton
+                  variant="primary"
+                  label={intl.formatMessage(intlMessages.uploadPptx)}
+                  onClick={this.handlePptxUpload}
+                  dataTest="confirmPptxUpload"
+                />
+              </Styled.AnimationActions>
+            </Styled.AnimationOptions>
+          )}
+          {fileUploadConstraintsHint ? this.renderExtraHint() : null}
+          {this.renderExternalUpload()}
+          {this.renderPresentationList()}
+        </Styled.UploadScrollArea>
+        <ModalStyled.FooterContainer className="bbb-media-sharing__footer">
           <BBButton
             variant="primary"
             dataTest="sharePresentationButton"
@@ -995,7 +1017,7 @@ class PresentationUploader extends Component {
             fullWidth
           />
         </ModalStyled.FooterContainer>
-      </div>
+      </Styled.UploadModal>
     );
   }
 }
