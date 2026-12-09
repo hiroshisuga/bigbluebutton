@@ -138,7 +138,7 @@ const PresentationContainer = ({
       const hasNewEvent = newestInBatch > Math.max(streamStartedAt, lastSeenEventAt.current);
       lastSeenEventAt.current = Math.max(lastSeenEventAt.current, newestInBatch);
       if (restoreOnUpdate && !presentationIsOpen && hasNewEvent) {
-        MediaService.setPresentationIsOpen(layoutContextDispatch, true);
+        MediaService.reopenPresentation(layoutContextDispatch);
       }
       setAnnotationStreamData(annotationStream);
     },
@@ -336,7 +336,7 @@ const PresentationContainer = ({
           setMultiUserWhiteboardDisabled,
           multiUserSize: multiUserData.size,
           isViewersAnnotationsLocked,
-          setPresentationIsOpen: MediaService.setPresentationIsOpen,
+          reopenPresentation: MediaService.reopenPresentation,
           isDefaultPresentation: currentPresentationPage?.isDefaultPresentation,
           presentationAreaSize,
           currentUser,
