@@ -339,7 +339,7 @@ class Presentation extends PureComponent {
       slidePosition,
       presentationIsOpen,
       currentSlide,
-      setPresentationIsOpen,
+      reopenPresentation,
       restoreOnUpdate,
       layoutContextDispatch,
       userIsPresenter,
@@ -465,7 +465,7 @@ class Presentation extends PureComponent {
           || positionChanged
           || (presentationChanged && (hadPresentation || !isDefaultPresentation))
         ) {
-          setPresentationIsOpen(layoutContextDispatch, !presentationIsOpen);
+          reopenPresentation(layoutContextDispatch);
         }
       }
 
@@ -1806,7 +1806,7 @@ Presentation.propTypes = {
   }),
   // current multi-user status
   multiUser: PropTypes.bool.isRequired,
-  setPresentationIsOpen: PropTypes.func.isRequired,
+  reopenPresentation: PropTypes.func.isRequired,
   layoutContextDispatch: PropTypes.func.isRequired,
   presentationIsDownloadable: PropTypes.bool,
   currentPresentationId: PropTypes.string,
