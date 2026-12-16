@@ -1461,6 +1461,7 @@ class Presentation extends PureComponent {
     const {
       currentSlide,
       nextSlide,
+      totalPages,
       userIsPresenter,
       darkTheme,
       presentationBounds,
@@ -1485,6 +1486,8 @@ class Presentation extends PureComponent {
 
     if (isScreenshareDisplayed) return null;
 
+    // The preloaded SVG may still be pending even when another page exists.
+    const isLastSlide = totalPages > 0 && currentSlide.num === totalPages;
     const renderSlideImage = (
       slide,
       labelMessage,
@@ -1620,8 +1623,8 @@ class Presentation extends PureComponent {
             </Styled.PresenterToolCurrentSlideResizable>
 
             <Styled.PresenterToolSlidePane>
-              {renderSlideImage(
-                nextSlide,
+              {(nextSlide || isLastSlide) && renderSlideImage(
+                isLastSlide ? null : nextSlide,
                 intlMessages.nextSlide,
                 intlMessages.noNextSlide,
               )}
