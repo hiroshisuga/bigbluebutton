@@ -34,7 +34,6 @@ import useDeduplicatedSubscription from '../../core/hooks/useDeduplicatedSubscri
 import useSettings from '/imports/ui/services/settings/hooks/useSettings';
 import { SETTINGS } from '/imports/ui/services/settings/enums';
 import usePresentationFitToWidth from '/imports/ui/components/presentation/hooks/usePresentationFitToWidth';
-import useNextSlidePreview from './hooks/useNextSlidePreview';
 import usePreviousValue from '/imports/ui/hooks/usePreviousValue';
 
 const fetchedpresentation = {};
@@ -59,6 +58,11 @@ const PresentationContainer = ({
 
   const { pres_page_curr: presentationPageArray } = (presentationPageData || {});
   const currentPresentationPage = presentationPageArray?.[0];
+  const nextPresentationPage = currentPresentationPage?.nextPagesSvg?.length > 0
+    ? {
+      svgUrl: currentPresentationPage.nextPagesSvg[0],
+    }
+    : null;
   const slideSvgUrl = currentPresentationPage?.svgUrl
     ? Auth.authenticateURL(currentPresentationPage.svgUrl) : undefined;
   const currentPageId = currentPresentationPage?.pageId;
@@ -200,6 +204,14 @@ const PresentationContainer = ({
     infiniteWhiteboard: currentPresentationPage.infiniteWhiteboard,
   } : null;
 
+  const nextSlide = nextPresentationPage
+    ? {
+      svgUri: Auth.authenticateURL(nextPresentationPage.svgUrl),
+      num: currentSlide ? currentSlide.num + 1 : undefined,
+      presentationId: currentSlide?.presentationId,
+    }
+    : null;
+
   let slidePosition;
   if (currentSlide) {
     const { presentationId } = currentSlide;
@@ -266,8 +278,6 @@ const PresentationContainer = ({
     whiteboardWriteAccess: user.whiteboardWriteAccess,
   }));
   const userIsPresenter = currentUser?.presenter;
-  const showPresenterTool = userIsPresenter && isPresentationDetached && !isScreenshareDisplayed;
-  const nextSlide = useNextSlidePreview(showPresenterTool ? currentPresentationPage : undefined);
 
   const presentationAreaSize = {
     presentationAreaWidth: presentation?.width,
