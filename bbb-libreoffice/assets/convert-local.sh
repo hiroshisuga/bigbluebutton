@@ -55,33 +55,60 @@ fi
 #If the speaker notes directory is missing, do not save notes
 speakerNotesDest="${5:-}"
 
-cp "${source}" "$tempDir/file"
-plainTimeoutSecs=$timeoutSecs
-notesRun=0
-if [ -n "$speakerNotesDest" ] && [ "$convertTo" == "pdf" ]
-then
-	#The run that writes the PDF gets the whole budget the caller still has, as a conversion
-	#without notes would, keeping 2s to copy the PDF and notes. Only reading the notes is
-	#time-boxed: it stops at half of the timeout, drops the notes and keeps the PDF
-	notesTimeoutSecs=$(( timeoutSecs - SECONDS - 2 ))
-	notesDeadlineSecs=$(( timeoutSecs / 2 ))
-	notesRun=1
-	#A failure here falls back to the plain conversion below
-	(( notesTimeoutSecs > 0 )) && sudo /usr/bin/docker run --rm --memory=1g --memory-swap=1g --network none --env="HOME=/tmp/" -w /tmp/ --user=$(printf %05d `id -u`) -v "$tempDir/":/data/ -v /usr/share/fonts/:/usr/share/fonts/:ro -v /usr/share/fontconfig/:/usr/share/fontconfig/:ro -v /etc/fonts/:/etc/fonts/:ro -v /var/cache/fontconfig/:/var/cache/fontconfig/:ro -v /usr/share/bbb-libreoffice/speaker-notes/:/opt/bbb-speaker-notes/:ro --rm bbb-soffice sh -c "timeout $(printf %03d $notesTimeoutSecs)s /bin/sh /opt/bbb-speaker-notes/convert-with-speaker-notes.sh $(printf %03d $notesDeadlineSecs)" || true
-	plainTimeoutSecs=$(( timeoutSecs - SECONDS - 2 ))
-fi
-#The PDF of the notes run is used whenever it was written, even if reading the notes failed
-if [ ! -f "$tempDir/file.$convertTo" ]
-then
-	rm -rf "$tempDir/speakernotes"
-	#Only a notes run that failed early leaves time for the plain conversion; one that used the
-	#whole budget ends here, as a conversion without notes that does not fit would
-	if (( notesRun == 1 && plainTimeoutSecs < 10 ))
+pptxFixer="/usr/share/bbb-libreoffice-conversion/convert_pptx_with_bullet_and_autofit_fixes.py"
+pptxRunner="/usr/share/bbb-libreoffice-conversion/run-pptx-fixes-in-container.sh"
+
+if [[ "${source,,}" == *.pptx && "${convertTo,,}" == "pdf" ]]; then
+  if [[ ! -r "${pptxFixer}" || ! -r "${pptxRunner}" ]]; then
+    echo "PPTX conversion helper is not readable" >&2
+    exit 1
+  fi
+
+  cp "${source}" "${tempDir}/file.pptx"
+  cp "${pptxFixer}" "${tempDir}/convert_pptx_with_bullet_and_autofit_fixes.py"
+  cp "${pptxRunner}" "${tempDir}/run-pptx-fixes-in-container.sh"
+
+  # Use the release's extractor on the corrected document, after exporting the PDF.
+  if [[ -n "$speakerNotesDest" ]]; then
+    if cp /usr/share/bbb-libreoffice/speaker-notes/speaker-notes.py "$tempDir/speaker-notes.py"; then
+      echo "$(( timeoutSecs / 2 ))" > "$tempDir/notes-timeout"
+    fi
+  fi
+  pptxTimeout=$(( timeoutSecs - SECONDS - 2 ))
+  (( pptxTimeout > 0 )) || exit 1
+  sudo -n /usr/bin/docker run --rm --memory=2g --memory-swap=2g --network none --env="HOME=/tmp/" -w /tmp/ --user=$(printf %05d `id -u`) -v "$tempDir/":/data/ -v /usr/share/fonts/:/usr/share/fonts/:ro -v /usr/share/fontconfig/:/usr/share/fontconfig/:ro -v /etc/fonts/:/etc/fonts/:ro -v /var/cache/fontconfig/:/var/cache/fontconfig/:ro --rm bbb-soffice sh -c "timeout $(printf %03d $pptxTimeout)s /data/run-pptx-fixes-in-container.sh" || {
+    # An extraction timeout can occur after the PDF has been published.
+    [[ -s "$tempDir/file.pdf" ]] || exit 1
+  }
+else
+	cp "${source}" "$tempDir/file"
+	plainTimeoutSecs=$timeoutSecs
+	notesRun=0
+	if [ -n "$speakerNotesDest" ] && [ "$convertTo" == "pdf" ]
 	then
-		echo "Not enough time left for the plain conversion"
-		exit 1
+		#The run that writes the PDF gets the whole budget the caller still has, as a conversion
+		#without notes would, keeping 2s to copy the PDF and notes. Only reading the notes is
+		#time-boxed: it stops at half of the timeout, drops the notes and keeps the PDF
+		notesTimeoutSecs=$(( timeoutSecs - SECONDS - 2 ))
+		notesDeadlineSecs=$(( timeoutSecs / 2 ))
+		notesRun=1
+		#A failure here falls back to the plain conversion below
+		(( notesTimeoutSecs > 0 )) && sudo /usr/bin/docker run --rm --memory=1g --memory-swap=1g --network none --env="HOME=/tmp/" -w /tmp/ --user=$(printf %05d `id -u`) -v "$tempDir/":/data/ -v /usr/share/fonts/:/usr/share/fonts/:ro -v /usr/share/fontconfig/:/usr/share/fontconfig/:ro -v /etc/fonts/:/etc/fonts/:ro -v /var/cache/fontconfig/:/var/cache/fontconfig/:ro -v /usr/share/bbb-libreoffice/speaker-notes/:/opt/bbb-speaker-notes/:ro --rm bbb-soffice sh -c "timeout $(printf %03d $notesTimeoutSecs)s /bin/sh /opt/bbb-speaker-notes/convert-with-speaker-notes.sh $(printf %03d $notesDeadlineSecs)" || true
+		plainTimeoutSecs=$(( timeoutSecs - SECONDS - 2 ))
 	fi
-	sudo /usr/bin/docker run --rm --memory=1g --memory-swap=1g --network none --env="HOME=/tmp/" -w /tmp/ --user=$(printf %05d `id -u`) -v "$tempDir/":/data/ -v /usr/share/fonts/:/usr/share/fonts/:ro -v /usr/share/fontconfig/:/usr/share/fontconfig/:ro -v /etc/fonts/:/etc/fonts/:ro -v /var/cache/fontconfig/:/var/cache/fontconfig/:ro --rm bbb-soffice sh -c "timeout $(printf %03d $plainTimeoutSecs)s /usr/bin/soffice -env:UserInstallation=file:///tmp/ $convertToParam --outdir /data /data/file"
+	#The PDF of the notes run is used whenever it was written, even if reading the notes failed
+	if [ ! -f "$tempDir/file.$convertTo" ]
+	then
+		rm -rf "$tempDir/speakernotes"
+		#Only a notes run that failed early leaves time for the plain conversion; one that used the
+		#whole budget ends here, as a conversion without notes that does not fit would
+		if (( notesRun == 1 && plainTimeoutSecs < 10 ))
+		then
+			echo "Not enough time left for the plain conversion"
+			exit 1
+		fi
+		sudo /usr/bin/docker run --rm --memory=1g --memory-swap=1g --network none --env="HOME=/tmp/" -w /tmp/ --user=$(printf %05d `id -u`) -v "$tempDir/":/data/ -v /usr/share/fonts/:/usr/share/fonts/:ro -v /usr/share/fontconfig/:/usr/share/fontconfig/:ro -v /etc/fonts/:/etc/fonts/:ro -v /var/cache/fontconfig/:/var/cache/fontconfig/:ro --rm bbb-soffice sh -c "timeout $(printf %03d $plainTimeoutSecs)s /usr/bin/soffice -env:UserInstallation=file:///tmp/ $convertToParam --outdir /data /data/file"
+	fi
 fi
 cp "$tempDir/file.$convertTo" "${dest}"
 #Notes are copied only when every slide was saved; a failure here keeps the PDF
