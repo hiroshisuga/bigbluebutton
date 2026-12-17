@@ -201,7 +201,7 @@ def write_package(path: Path, files: dict[str, bytes]) -> None:
 def rel_target_to_part(base_part: str, target: str) -> str:
     return posixpath.normpath(
         posixpath.join(posixpath.dirname(base_part), target)
-    )
+    ).lstrip("/")
 
 
 def part_to_rel_target(base_part: str, target_part: str) -> str:
@@ -447,23 +447,7 @@ def extract_click_groups(
         groups.append(current_group)
         current_group.append(action)
 
-    deduplicated: list[list[Action]] = []
-
-    for group in groups:
-        seen: set[Action] = set()
-        cleaned: list[Action] = []
-
-        for action in group:
-            if action in seen:
-                continue
-
-            seen.add(action)
-            cleaned.append(action)
-
-        if cleaned:
-            deduplicated.append(cleaned)
-
-    return deduplicated, warnings
+    return groups, warnings
 
 
 def remove_fill(properties: etree._Element) -> None:
