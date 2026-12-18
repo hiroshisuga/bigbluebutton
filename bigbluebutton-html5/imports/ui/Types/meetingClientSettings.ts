@@ -730,6 +730,7 @@ export interface Presentation {
 }
 
 export interface MirroredFromBbbcore {
+  allowPptxAnimationExpansion: boolean
   uploadSizeMax: number
   uploadPagesMax: number
 }
@@ -766,6 +767,9 @@ export interface Whiteboard {
   annotationsQueueProcessInterval: number
   cursorInterval: number
   pointerDiameter: number
+  laserRadiusSmall: number
+  laserRadiusLarge: number
+  laserColors: string[]
   maxStickyNoteLength: number
   maxNumberOfAnnotations: number
   maxNumberOfActiveUsers: number
