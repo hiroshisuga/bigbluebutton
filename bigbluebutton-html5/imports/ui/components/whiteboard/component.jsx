@@ -3365,7 +3365,7 @@ const Whiteboard = React.memo((props) => {
       el.style.removeProperty('--tl-cursor-grab');
       el.style.removeProperty('--tl-cursor-grabbing');
     }
-  }, [laserMode, isPresenter]);
+  }, [laserMode, isPresenter, mountedTldrawEditor]);
 
   React.useEffect(() => {
     if (tlEditorRef.current) {
@@ -3497,7 +3497,9 @@ const Whiteboard = React.memo((props) => {
     }
 
     const laserKey = presenterCursor?.laserType;
-    const laserDef = laserDefs[laserKey];
+    const laserDef = Object.prototype.hasOwnProperty.call(laserDefs, laserKey)
+      ? laserDefs[laserKey]
+      : undefined;
 
     // Hide <svg class="tl-collaborator__cursor-hint">
     if (laserDef) {
